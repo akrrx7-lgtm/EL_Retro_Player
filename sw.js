@@ -1,11 +1,11 @@
-// EL Retro Player 1.1. Cache only the encrypted build, never decrypted
+// EL Retro Player 1.3. Cache only the encrypted build, never decrypted
 // application resources, passwords, session credentials, ROMs or game saves.
 'use strict';
-const releaseVersion='1.1';
+const releaseVersion='1.3';
 const scope=self.registration.scope;
 const id='EL.Retro.Offline.1';
 const legacy=id+'@'+scope;
-const shellHash="232d496746d959dfdeacbfed32997fbed439295cda6292a0294024795beae4e0";
+const shellHash="e9dbb87879885b34bca4b15c0f921e7cc5ed92655c65ddf3a021afbc9d437e32";
 const coreHashes=["762d7c8474baa671d8eeb98097ceea8c7a61908a8ca98664e154f9eed90f37b4", "120bb139a63d66df1ef769c40073270788af3a6dc2d748122fce4df4cee7940a", "1bb8d9a467fea2998f0961ef6134cb93b8d1b4a3418cd1cbd548c26b56c7cfc9", "ae7fe96a83c4f4226ac8049a86dfaa63932782e81ccc0c976b59d3543546ea14", "8f2c52fb236c7ba7f29e4c7384d779fb38b3eeb7b3198d55a2e1e82c129a72eb"];
 const prefix=legacy+'|sealed:';
 const bucket=prefix+shellHash;
@@ -14,8 +14,19 @@ const shell=['index.html','manifest.webmanifest','el-retro-180.png','el-retro-19
 const names=['fceumm','snes9x','gambatte','mgba','genesis_plus_gx'];
 const files=names.map(n=>path(n+'.elc'));
 let active=true, queue=Promise.resolve();
-function run(f){
- const job=queue.then(f);
+// Different cores load independently. Administrative operations form a barrier
+// so that deleting/refreshing an engine waits for writes already in progress.
+const inflight=new Map();
+function run(f,key){
+ if(key){
+  const job=(inflight.get(key)||queue).then(f);
+  const still=job.catch(()=>{});
+  inflight.set(key,still);
+  still.then(()=>{if(inflight.get(key)===still)inflight.delete(key)});
+  return job
+ }
+ const job=Promise.all([queue,...inflight.values()]).then(f);
+ inflight.clear();
  queue=job.catch(()=>{});
  return job;
 }
@@ -127,7 +138,7 @@ self.addEventListener('fetch',event=>{
   link.search='';link.hash='';
   if(link.href!==scope&&link.href!==shell[0])return;
  }
- event.respondWith(run(()=>serve(url)));
+ event.respondWith(run(()=>serve(url),url));
 });
 async function command(op,name){
  if(op==='sealed:disable'){
@@ -137,6 +148,10 @@ async function command(op,name){
  if(op==='sealed:shell')active=true;
  if(!active)throw Error('disabled');
  const c=await caches.open(bucket);
+ if(op==='sealed:shellStatus'){
+  for(const url of shell)if(!await stored(c,url))return {shell:false};
+  return {shell:true}
+ }
  if(op==='list'){
   const saved=[];
   let complete=true;
@@ -147,6 +162,7 @@ async function command(op,name){
  if(op==='sealed:shell'){await cacheShell();return true}
  const url=files[names.indexOf(name)];
  if(!url)throw Error('invalid');
+ if(op==='sealed:hasCore')return !!await c.match(url);
  if(op==='sealed:forget')return c.delete(url);
  if(op==='sealed:save'||op==='sealed:refresh'){
   if(op==='sealed:save'&&await stored(c,url))return true;
@@ -162,7 +178,8 @@ self.addEventListener('message',event=>{
  const source=new URL(event.source.url);
  source.search='';source.hash='';
  if(source.href!==scope&&source.href!==shell[0])return;
- event.waitUntil(run(()=>command(message.op,message.name)).then(
+ const check=message.op==='sealed:shellStatus'||message.op==='sealed:hasCore';
+ event.waitUntil((check?command(message.op,message.name):run(()=>command(message.op,message.name))).then(
     value=>port.postMessage({value}),
     err=>port.postMessage({error:err.name==='QuotaExceededError'?'capacity':err.message})
  ));
