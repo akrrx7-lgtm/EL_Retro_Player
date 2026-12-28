@@ -1,11 +1,11 @@
-// EL Retro Player 1.3. Cache only the encrypted build, never decrypted
+// EL Retro Player 1.4.2. Cache only the encrypted build, never decrypted
 // application resources, passwords, session credentials, ROMs or game saves.
 'use strict';
-const releaseVersion='1.3';
+const releaseVersion='1.4.2';
 const scope=self.registration.scope;
 const id='EL.Retro.Offline.1';
 const legacy=id+'@'+scope;
-const shellHash="e9dbb87879885b34bca4b15c0f921e7cc5ed92655c65ddf3a021afbc9d437e32";
+const shellHash="dcf91ec089fd77b3f7a60dd0f0557898e85ef83e7cd4ba79ef3a4cda6d76c9c0";
 const coreHashes=["762d7c8474baa671d8eeb98097ceea8c7a61908a8ca98664e154f9eed90f37b4", "120bb139a63d66df1ef769c40073270788af3a6dc2d748122fce4df4cee7940a", "1bb8d9a467fea2998f0961ef6134cb93b8d1b4a3418cd1cbd548c26b56c7cfc9", "ae7fe96a83c4f4226ac8049a86dfaa63932782e81ccc0c976b59d3543546ea14", "8f2c52fb236c7ba7f29e4c7384d779fb38b3eeb7b3198d55a2e1e82c129a72eb"];
 const prefix=legacy+'|sealed:';
 const bucket=prefix+shellHash;
