@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "EL Retro Player",
+  "short_name": "EL Retro",
+  "lang": "ja",
+  "description": "7機種のレトロゲームを端末内で楽しむ、個人用プレイヤーです。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12151c",
+  "theme_color": "#12151c",
+  "icons": [
+    {"src":"./el-retro-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"./el-retro-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"./el-retro-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
